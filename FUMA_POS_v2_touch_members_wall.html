@@ -1,0 +1,1692 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>FUMA POS v2（觸控＋會員＋訂單牆｜單機版）</title>
+  <style>
+    :root{
+      --bg:#07101f;
+      --panel: rgba(17,26,46,.78);
+      --panel2: rgba(255,255,255,.04);
+      --line: rgba(255,255,255,.10);
+      --text:#e8eeff;
+      --muted:#97a8cb;
+      --accent:#4f8cff;
+      --ok:#2ee59d;
+      --danger:#ff5a6b;
+      --warn:#ffad4c;
+      --shadow: 0 18px 48px rgba(0,0,0,.38);
+      --r:18px;
+      --tap: 56px;
+    }
+    *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Noto Sans TC", Arial, sans-serif;
+      background:
+        radial-gradient(1200px 700px at 20% 10%, #1a2d5c 0%, transparent 55%),
+        radial-gradient(900px 600px at 80% 0%, #2b1e4c 0%, transparent 55%),
+        var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    .app{max-width: 1320px; margin:0 auto;}
+    header{
+      display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;
+      margin-bottom: 12px;
+    }
+    h1{margin:0; font-size:20px; letter-spacing:.3px;}
+    .sub{color:var(--muted); font-size:12px; margin-top:6px; line-height:1.5;}
+    .kpis{display:flex; gap:10px; flex-wrap:wrap;}
+    .kpi{
+      background: var(--panel2);
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px 12px;
+      min-width: 140px;
+      box-shadow: 0 8px 22px rgba(0,0,0,.18);
+    }
+    .kpi small{display:block; color:var(--muted); font-size:12px;}
+    .kpi strong{display:block; margin-top:2px; font-size:18px;}
+
+    .nav{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      margin: 6px 0 12px;
+    }
+    .tabBtn{
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: rgba(232,238,255,.92);
+      font-weight: 1000;
+      cursor:pointer;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .tabBtn.active{
+      background: rgba(79,140,255,.18);
+      border-color: rgba(79,140,255,.55);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 12px;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .grid{grid-template-columns: 1fr;} }
+    .card{
+      background: var(--panel);
+      border:1px solid var(--line);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      padding: 12px;
+    }
+
+    .toolbar{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      margin-bottom: 10px;
+    }
+    .input{
+      height: var(--tap);
+      padding: 0 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--panel2);
+      color: var(--text);
+      outline:none;
+      font-size: 15px;
+    }
+    .input::placeholder{color: rgba(232,238,255,.45);}
+    .btn{
+      min-height: var(--tap);
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      font-weight: 1000;
+      cursor: pointer;
+      user-select:none;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      touch-action: manipulation;
+    }
+    .btn.primary{ background: linear-gradient(135deg, #4f8cff, #7a5cff); border:0;}
+    .btn.ok{ background: rgba(46,229,157,.12); border:1px solid rgba(46,229,157,.35); color:#d4ffef;}
+    .btn.danger{ background: rgba(255,90,107,.12); border:1px solid rgba(255,90,107,.35); color:#ffd7db;}
+    .btn.warn{ background: rgba(255,173,76,.12); border:1px solid rgba(255,173,76,.35); color:#ffe4c7;}
+    .btn:active{transform: scale(0.99);}
+    .btn.small{min-height: 44px; padding: 8px 12px; border-radius: 12px; font-size: 13px;}
+
+    .seg{display:flex; gap:8px; flex-wrap:wrap;}
+    .chip{
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: rgba(232,238,255,.92);
+      font-weight: 1000;
+      font-size: 13px;
+      cursor:pointer;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .chip.active{
+      background: rgba(79,140,255,.18);
+      border-color: rgba(79,140,255,.55);
+    }
+
+    .contentTitle{
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+      margin: 6px 0 10px;
+    }
+    .contentTitle h2{margin:0; font-size:14px;}
+    .muted{color: var(--muted); font-size: 12px;}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+
+    /* Menu cards */
+    .menuGrid{display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px;}
+    @media (max-width: 980px){ .menuGrid{grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 420px){ .menuGrid{grid-template-columns: 1fr;} }
+
+    .item{
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      cursor:pointer;
+      user-select:none;
+      min-height: 92px;
+      touch-action: manipulation;
+      position:relative;
+      overflow:hidden;
+    }
+    .item:active{transform: scale(0.99);}
+    .item .name{font-weight: 1100; font-size: 15px; line-height:1.2;}
+    .item .desc{color: rgba(232,238,255,.72); font-size: 12px; line-height:1.35; min-height: 32px;}
+    .item .price{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+    .badge{
+      font-size:12px; font-weight: 1000;
+      padding:4px 10px; border-radius: 999px;
+      border:1px solid var(--line); background: rgba(255,255,255,.04);
+      color: rgba(232,238,255,.9);
+      white-space:nowrap;
+    }
+    .badge.hot{border-color: rgba(255,173,76,.45); background: rgba(255,173,76,.10);}
+    .badge.spark{border-color: rgba(79,140,255,.45); background: rgba(79,140,255,.12);}
+
+    /* Cart */
+    .cartList{display:flex; flex-direction:column; gap:10px;}
+    .cartRow{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding: 10px;
+      display:flex; justify-content:space-between; gap:10px;
+    }
+    .cartRow .left{min-width: 0;}
+    .cartRow .title{font-weight: 1100; font-size: 14px; line-height:1.2;}
+    .cartRow .meta{color: rgba(232,238,255,.7); font-size: 12px; margin-top:4px; line-height:1.3;}
+    .cartRow .right{display:flex; flex-direction:column; align-items:flex-end; gap:8px;}
+    .qty{display:flex; align-items:center; gap:8px;}
+    .qty .qbtn{
+      width: 46px; height: 46px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      font-weight: 1100;
+      cursor:pointer;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .qty .qbtn:active{transform: scale(0.99);}
+    .qty .num{min-width: 22px; text-align:center; font-weight: 1100;}
+
+    .totals{
+      border-top:1px solid var(--line);
+      margin-top: 10px;
+      padding-top: 10px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .totals .row{display:flex; justify-content:space-between; align-items:center; font-size: 13px;}
+    .totals .row strong{font-size: 16px;}
+
+    .footerActions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+
+    /* Overlay / Modal */
+    .overlay{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.58);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .overlay.show{display:flex;}
+    .modal{
+      width: min(860px, 96vw);
+      background: rgba(17,26,46,.92);
+      border:1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      backdrop-filter: blur(12px);
+      max-height: 88vh;
+      overflow:auto;
+    }
+    .modal header{margin:0; align-items:center;}
+    .modal h3{margin:0; font-size: 16px;}
+    .modal .body{display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px;}
+    @media (max-width: 820px){ .modal .body{grid-template-columns:1fr;} }
+    .section{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      border-radius: 18px;
+      padding: 10px;
+    }
+    .section h4{margin:0 0 8px; font-size: 13px;}
+    .optGrid{display:flex; flex-wrap:wrap; gap:8px;}
+    .opt{
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: rgba(232,238,255,.92);
+      font-weight: 1000;
+      cursor:pointer;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .opt.active{
+      background: rgba(46,229,157,.12);
+      border-color: rgba(46,229,157,.45);
+      color: #d4ffef;
+    }
+    .modal .actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top: 10px;}
+
+    /* Toast */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: rgba(17,26,46,.92);
+      border:1px solid var(--line);
+      color: var(--text);
+      padding:10px 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      display:none;
+      gap:10px;
+      align-items:center;
+      max-width: min(720px, 92vw);
+      z-index: 60;
+    }
+    .toast.show{display:flex;}
+    .dot{width:10px;height:10px;border-radius:50%;}
+    .dot.ok{background: var(--ok);}
+    .dot.bad{background: var(--danger);}
+
+    /* Kitchen wall */
+    .wallGrid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 1100px){ .wallGrid{grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 720px){ .wallGrid{grid-template-columns: 1fr;} }
+
+    .ticket{
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      border-radius: 18px;
+      padding: 12px;
+      min-height: 150px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      touch-action: manipulation;
+    }
+    .ticketHead{
+      display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    }
+    .status{
+      padding:4px 10px; border-radius:999px; font-size:12px; font-weight:1100; border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      white-space:nowrap;
+    }
+    .status.new{border-color: rgba(79,140,255,.55); background: rgba(79,140,255,.14);}
+    .status.making{border-color: rgba(255,173,76,.55); background: rgba(255,173,76,.14);}
+    .status.ready{border-color: rgba(46,229,157,.55); background: rgba(46,229,157,.14);}
+    .status.done{border-color: rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: rgba(232,238,255,.7);}
+
+    .ticketItems{font-size: 13px; line-height:1.4;}
+    .ticketItems .small{font-size:12px; color: rgba(232,238,255,.75); margin-top:3px;}
+    .ticketActions{display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;}
+    .divider{height:1px; background: var(--line); margin: 6px 0;}
+
+    /* Print */
+    @media print{
+      body{background:#fff; color:#000; padding:0;}
+      header, .nav, .toast, .overlay{display:none !important;}
+      .app{max-width:none;}
+      #printArea{display:block !important;}
+    }
+    #printArea{display:none; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; color:#000;}
+    #printArea h2{margin:0 0 8px;}
+    #printArea .line{border-top:1px dashed #000; margin:10px 0;}
+    #printArea .row{display:flex; justify-content:space-between; gap:12px;}
+    #printArea .small{font-size:12px;}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>FUMA POS v2（觸控＋會員＋訂單牆｜單機版）</h1>
+        <div class="sub">
+          ✅ iPad/平板觸控友善｜✅ 結帳自動寫入會員（集點/消費次數/最後來店日/消費紀錄）｜✅ 吧台訂單牆（製作中/待取）<br>
+          ⚠️ 單機版：資料存在本機瀏覽器 localStorage，不會跨裝置同步（可用 JSON 備份/還原）
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><small>今日訂單</small><strong id="kOrders">0</strong></div>
+        <div class="kpi"><small>今日營收</small><strong id="kRevenue">0</strong></div>
+        <div class="kpi"><small>客單價</small><strong id="kAov">0</strong></div>
+      </div>
+    </header>
+
+    <div class="nav">
+      <button class="tabBtn active" data-tab="pos">POS 收銀</button>
+      <button class="tabBtn" data-tab="kitchen">吧台訂單牆</button>
+      <button class="tabBtn" data-tab="settings">管理/備份</button>
+    </div>
+
+    <!-- POS -->
+    <section id="tab-pos">
+      <div class="grid">
+        <!-- Left: Menu -->
+        <section class="card">
+          <div class="toolbar">
+            <div class="seg" id="catSeg"></div>
+            <input class="input" id="search" placeholder="搜尋品項（例如：珊瑚、拿鐵、氣泡）" style="flex:1; min-width: 220px;" />
+            <button class="btn" id="manageMenuBtn">菜單管理</button>
+          </div>
+
+          <div class="contentTitle">
+            <h2 id="menuTitle">品項</h2>
+            <div class="muted">點一下品項 → 客製 → 加入購物車</div>
+          </div>
+
+          <div class="menuGrid" id="menuGrid"></div>
+        </section>
+
+        <!-- Right: Cart -->
+        <section class="card">
+          <div class="contentTitle">
+            <h2>購物車</h2>
+            <div class="muted" id="cartHint">尚未加入品項</div>
+          </div>
+
+          <div class="cartList" id="cartList"></div>
+
+          <div class="totals">
+            <div class="row"><span class="muted">小計</span><span class="mono" id="subTotal">0</span></div>
+            <div class="row">
+              <span class="muted">折扣（元）</span>
+              <input class="input" id="discount" type="number" min="0" step="1" value="0" style="width: 140px;" />
+            </div>
+            <div class="row"><strong>合計</strong><strong class="mono" id="grandTotal">0</strong></div>
+          </div>
+
+          <div class="footerActions">
+            <button class="btn danger" id="clearCartBtn">清空購物車</button>
+            <button class="btn primary" id="checkoutBtn">結帳 / 出單</button>
+          </div>
+
+          <div class="muted" style="margin-top:10px; line-height:1.5;">
+            會員規則：<b>每 50 元 = 1 點</b>（可在程式最上方改）。結帳時填會員手機會自動寫入會員系統。
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Kitchen Wall -->
+    <section id="tab-kitchen" style="display:none;">
+      <section class="card">
+        <div class="toolbar">
+          <div class="seg" id="wallFilter"></div>
+          <button class="btn" id="wallRefresh">更新</button>
+          <button class="btn warn" id="wallClearDone">清除已完成（今日）</button>
+        </div>
+        <div class="contentTitle">
+          <h2>吧台訂單牆（點按切狀態）</h2>
+          <div class="muted">新單 → 製作中 → 待取/完成 → 已完成</div>
+        </div>
+        <div class="wallGrid" id="wallGrid"></div>
+      </section>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" style="display:none;">
+      <div class="grid">
+        <section class="card">
+          <div class="contentTitle">
+            <h2>資料備份 / 還原（POS + 會員）</h2>
+            <div class="muted">換機或清資料前請先備份</div>
+          </div>
+          <div class="toolbar">
+            <button class="btn" id="exportTodayOrdersBtn">匯出今日訂單 CSV</button>
+            <button class="btn" id="backupBtn">備份 JSON</button>
+            <label class="btn">
+              匯入 JSON
+              <input id="restoreInput" type="file" accept="application/json" style="display:none;" />
+            </label>
+          </div>
+          <div class="divider"></div>
+          <div class="toolbar">
+            <button class="btn danger" id="wipeAllBtn">清空全部資料（POS+會員）</button>
+          </div>
+          <div class="muted" style="line-height:1.6;">
+            備份包含：菜單、POS 訂單、會員主檔、會員交易流水。<br>
+            單機版不做登入權限（如果要多店員/多台同步，我可以再幫你升級到雲端版）。
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="contentTitle">
+            <h2>快速會員查詢（本機）</h2>
+            <div class="muted">查點數/儲值/來店日</div>
+          </div>
+          <div class="toolbar">
+            <input class="input" id="mSearch" placeholder="搜尋：姓名 / 手機 / 編號" style="flex:1; min-width: 220px;" />
+            <button class="btn" id="mSearchBtn">查詢</button>
+          </div>
+          <div id="mResult" class="muted">尚未查詢</div>
+        </section>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Customize Modal -->
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <div>
+          <h3 id="mTitle">選擇品項</h3>
+          <div class="muted" id="mSub"></div>
+        </div>
+        <button class="btn" id="mClose">關閉</button>
+      </header>
+
+      <div class="body">
+        <div class="section">
+          <h4>冰熱</h4>
+          <div class="optGrid" id="optTemp"></div>
+        </div>
+
+        <div class="section">
+          <h4>甜度</h4>
+          <div class="optGrid" id="optSugar"></div>
+        </div>
+
+        <div class="section">
+          <h4>加料</h4>
+          <div class="optGrid" id="optToppings"></div>
+        </div>
+
+        <div class="section">
+          <h4>備註</h4>
+          <input class="input" id="itemNote" placeholder="例如：少冰、去酸、軟糖多一點" style="width:100%;" />
+          <div class="muted" style="margin-top:8px;">價格：<span class="mono" id="mPrice">0</span> 元</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="mAddOne">加入 1 杯</button>
+        <button class="btn ok" id="mAdd">加入購物車</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div class="overlay" id="checkoutOverlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <div>
+          <h3>結帳</h3>
+          <div class="muted">付款方式、會員手機（自動寫入會員紀錄）</div>
+        </div>
+        <button class="btn" id="cClose">關閉</button>
+      </header>
+
+      <div class="body">
+        <div class="section">
+          <h4>付款方式</h4>
+          <div class="optGrid" id="payMethods"></div>
+        </div>
+
+        <div class="section">
+          <h4>會員（選填）</h4>
+          <input class="input" id="memberPhone" placeholder="輸入會員手機（可空白）" style="width:100%;" />
+          <div class="muted" style="margin-top:8px;">
+            若手機不存在，會詢問是否「快速建立會員」。
+          </div>
+        </div>
+
+        <div class="section">
+          <h4>訂單備註</h4>
+          <input class="input" id="orderNote" placeholder="例如：外帶、晚點來拿" style="width:100%;" />
+        </div>
+
+        <div class="section">
+          <h4>金額</h4>
+          <div class="row"><span class="muted">合計</span><strong class="mono" id="cTotal">0</strong></div>
+          <div class="row" style="margin-top:10px;">
+            <span class="muted">收款（元）</span>
+            <input class="input" id="cashReceived" type="number" min="0" step="1" value="0" style="width: 160px;" />
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <span class="muted">找零</span><strong class="mono" id="changeDue">0</strong>
+          </div>
+          <div class="muted" style="margin-top:10px; line-height:1.5;">
+            會員集點：本次消費 <b id="earnPts">0</b> 點（每 50 元 1 點）
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="printBtn">列印出單</button>
+        <button class="btn ok" id="confirmPayBtn">完成結帳（存訂單＋寫會員）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu manage modal -->
+  <div class="overlay" id="menuOverlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <div>
+          <h3>菜單管理（單機）</h3>
+          <div class="muted">新增/刪除/重置（存在本機）</div>
+        </div>
+        <button class="btn" id="menuClose">關閉</button>
+      </header>
+
+      <div class="section">
+        <h4>新增品項</h4>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 120px; gap:10px;">
+          <input class="input" id="mnName" placeholder="品名（例如：藍色珊瑚海）" />
+          <select class="input" id="mnCat">
+            <option>咖啡</option><option>茶飲</option><option>氣泡</option><option>酒精</option>
+          </select>
+          <input class="input" id="mnDesc" placeholder="描述（例如：藍莓＋檸檬＋乳酸＋氣泡）" />
+          <input class="input" id="mnPrice" type="number" min="0" step="1" placeholder="價格" />
+        </div>
+        <div style="margin-top:10px;">
+          <button class="btn ok" id="mnAddBtn">新增</button>
+          <button class="btn" id="mnResetBtn">重置為預設菜單</button>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:10px;">
+        <h4>現有菜單</h4>
+        <div class="muted" style="margin-bottom:8px;">（點「刪除」會立即移除）</div>
+        <div style="overflow:auto; max-height: 46vh; border:1px solid var(--line); border-radius:14px;">
+          <table style="width:100%; border-collapse:collapse;">
+            <thead>
+              <tr style="background: rgba(255,255,255,.04);">
+                <th style="text-align:left; padding:10px; border-bottom:1px solid var(--line);">品名</th>
+                <th style="text-align:left; padding:10px; border-bottom:1px solid var(--line);">分類</th>
+                <th style="text-align:left; padding:10px; border-bottom:1px solid var(--line);">價格</th>
+                <th style="text-align:left; padding:10px; border-bottom:1px solid var(--line);">操作</th>
+              </tr>
+            </thead>
+            <tbody id="menuTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span class="dot ok" id="toastDot"></span><span id="toastMsg"></span></div>
+  <div id="printArea"></div>
+
+<script>
+(() => {
+  // ------------------------
+  // Config (你可改)
+  // ------------------------
+  const POINTS_PER_NTD = 50; // 每 50 元 1 點（集點規則）
+
+  // ------------------------
+  // LocalStorage Keys
+  // ------------------------
+  const LS_MENU   = "fuma_pos_menu_v2";
+  const LS_ORDERS = "fuma_pos_orders_v2";
+
+  // 會員系統（沿用你之前那份檔案的 key，確保可互通）
+  const LS_MEMBERS = "fuma_members_v2";
+  const LS_TXNS    = "fuma_txns_v2";
+
+  // ------------------------
+  // Defaults
+  // ------------------------
+  const DEFAULT_MENU = [
+    {id: id(), cat:"氣泡", name:"藍色珊瑚海", desc:"藍莓＋檸檬＋乳酸＋氣泡（海龜軟糖）", price:120, tags:["spark","hot"]},
+    {id: id(), cat:"氣泡", name:"玫瑰泡泡海", desc:"玫瑰花果＋氣泡", price:120, tags:["spark"]},
+    {id: id(), cat:"氣泡", name:"森林薄荷", desc:"薄荷＋青檸＋氣泡", price:110, tags:["spark"]},
+    {id: id(), cat:"氣泡", name:"柑橘晴空", desc:"柑橘＋烏龍＋氣泡", price:110, tags:["spark"]},
+    {id: id(), cat:"茶飲", name:"葡萄香檳風味烏龍", desc:"葡萄香氣＋烏龍茶", price:90, tags:[]},
+    {id: id(), cat:"茶飲", name:"金麥蜂釀香綠茶", desc:"蜂蜜香＋綠茶", price:90, tags:[]},
+    {id: id(), cat:"茶飲", name:"夏綠蒂花果精靈紅茶", desc:"花果香＋紅茶", price:95, tags:[]},
+    {id: id(), cat:"咖啡", name:"琉球大冰奶", desc:"大杯冰奶咖（招牌）", price:85, tags:["hot"]},
+    {id: id(), cat:"咖啡", name:"美式咖啡", desc:"冰/熱", price:70, tags:[]},
+    {id: id(), cat:"咖啡", name:"拿鐵咖啡", desc:"冰/熱", price:85, tags:[]},
+    {id: id(), cat:"酒精", name:"（示範）微醺特調", desc:"店內限定", price:160, tags:["hot"]},
+  ];
+
+  const CATS = ["全部","咖啡","茶飲","氣泡","酒精"];
+  const TEMP_OPTS = ["正常","少冰","去冰","熱","溫"];
+  const SUGAR_OPTS = ["正常","少糖","半糖","微糖","無糖"];
+  const TOPPING_OPTS = ["不加","海龜軟糖 +10","珍珠 +10","檸檬片 +10","椰果 +10"];
+  const PAY_OPTS = ["現金","LINE Pay","刷卡","其他"];
+
+  const WALL_FILTERS = [
+    {key:"active", label:"未完成"},
+    {key:"new", label:"新單"},
+    {key:"making", label:"製作中"},
+    {key:"ready", label:"待取"},
+    {key:"done", label:"已完成"},
+    {key:"all", label:"全部"},
+  ];
+
+  // ------------------------
+  // State
+  // ------------------------
+  let menu = load(LS_MENU, DEFAULT_MENU);
+  let orders = load(LS_ORDERS, []); // {id, at, day, items, total, pay, note, memberPhone, status, ticketNo}
+  let members = load(LS_MEMBERS, []);
+  let memberTxns = load(LS_TXNS, []);
+
+  let cart = [];
+  let selectedCat = "全部";
+  let selectedItem = null;
+  let selectedPay = "現金";
+  let wallFilter = "active";
+
+  // ------------------------
+  // DOM
+  // ------------------------
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    // tabs
+    tabBtns: document.querySelectorAll(".tabBtn"),
+    tabPos: $("tab-pos"),
+    tabKitchen: $("tab-kitchen"),
+    tabSettings: $("tab-settings"),
+
+    // kpis
+    kOrders: $("kOrders"),
+    kRevenue: $("kRevenue"),
+    kAov: $("kAov"),
+
+    // POS
+    catSeg: $("catSeg"),
+    search: $("search"),
+    menuTitle: $("menuTitle"),
+    menuGrid: $("menuGrid"),
+    manageMenuBtn: $("manageMenuBtn"),
+
+    cartList: $("cartList"),
+    cartHint: $("cartHint"),
+    discount: $("discount"),
+    subTotal: $("subTotal"),
+    grandTotal: $("grandTotal"),
+    clearCartBtn: $("clearCartBtn"),
+    checkoutBtn: $("checkoutBtn"),
+
+    // customize modal
+    overlay: $("overlay"),
+    mClose: $("mClose"),
+    mTitle: $("mTitle"),
+    mSub: $("mSub"),
+    optTemp: $("optTemp"),
+    optSugar: $("optSugar"),
+    optToppings: $("optToppings"),
+    itemNote: $("itemNote"),
+    mPrice: $("mPrice"),
+    mAddOne: $("mAddOne"),
+    mAdd: $("mAdd"),
+
+    // checkout
+    checkoutOverlay: $("checkoutOverlay"),
+    cClose: $("cClose"),
+    payMethods: $("payMethods"),
+    memberPhone: $("memberPhone"),
+    orderNote: $("orderNote"),
+    cTotal: $("cTotal"),
+    cashReceived: $("cashReceived"),
+    changeDue: $("changeDue"),
+    earnPts: $("earnPts"),
+    printBtn: $("printBtn"),
+    confirmPayBtn: $("confirmPayBtn"),
+
+    // menu manage
+    menuOverlay: $("menuOverlay"),
+    menuClose: $("menuClose"),
+    mnName: $("mnName"),
+    mnCat: $("mnCat"),
+    mnDesc: $("mnDesc"),
+    mnPrice: $("mnPrice"),
+    mnAddBtn: $("mnAddBtn"),
+    mnResetBtn: $("mnResetBtn"),
+    menuTableBody: $("menuTableBody"),
+
+    // kitchen wall
+    wallFilter: $("wallFilter"),
+    wallRefresh: $("wallRefresh"),
+    wallClearDone: $("wallClearDone"),
+    wallGrid: $("wallGrid"),
+
+    // settings
+    exportTodayOrdersBtn: $("exportTodayOrdersBtn"),
+    backupBtn: $("backupBtn"),
+    restoreInput: $("restoreInput"),
+    wipeAllBtn: $("wipeAllBtn"),
+
+    mSearch: $("mSearch"),
+    mSearchBtn: $("mSearchBtn"),
+    mResult: $("mResult"),
+
+    // toast / print
+    toast: $("toast"),
+    toastDot: $("toastDot"),
+    toastMsg: $("toastMsg"),
+    printArea: $("printArea"),
+  };
+
+  // ------------------------
+  // Helpers
+  // ------------------------
+  function id(){
+    return (crypto.randomUUID ? crypto.randomUUID() : "id_"+Date.now()+"_"+Math.random().toString(16).slice(2));
+  }
+  function clone(x){ return structuredClone ? structuredClone(x) : JSON.parse(JSON.stringify(x)); }
+  function load(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      if(!raw) return clone(fallback);
+      const data = JSON.parse(raw);
+      return Array.isArray(data) ? data : clone(fallback);
+    }catch(e){
+      return clone(fallback);
+    }
+  }
+  function save(){
+    localStorage.setItem(LS_MENU, JSON.stringify(menu));
+    localStorage.setItem(LS_ORDERS, JSON.stringify(orders));
+    localStorage.setItem(LS_MEMBERS, JSON.stringify(members));
+    localStorage.setItem(LS_TXNS, JSON.stringify(memberTxns));
+  }
+  function todayKey(){
+    const d = new Date();
+    const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${dd}`;
+  }
+  function fmtMoney(n){ return String(Math.max(0, Math.round(Number(n||0)))); }
+  function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+  function toast(msg, ok=true){
+    ui.toastMsg.textContent = msg;
+    ui.toastDot.className = "dot " + (ok ? "ok" : "bad");
+    ui.toast.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => ui.toast.classList.remove("show"), 2100);
+  }
+  function escapeHtml(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+  }
+  function normalizePhone(p){
+    return String(p||"").replaceAll(" ","").replaceAll("-","");
+  }
+
+  // Touch: pointerup -> instant & reliable on tablets
+  function onTap(el, handler){
+    el.addEventListener("pointerup", (e) => { e.preventDefault(); handler(e); }, {passive:false});
+  }
+
+  // ------------------------
+  // Tabs
+  // ------------------------
+  function setTab(name){
+    ui.tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab===name));
+    ui.tabPos.style.display = (name==="pos") ? "" : "none";
+    ui.tabKitchen.style.display = (name==="kitchen") ? "" : "none";
+    ui.tabSettings.style.display = (name==="settings") ? "" : "none";
+    if(name==="kitchen") renderWall();
+  }
+  ui.tabBtns.forEach(b => onTap(b, () => setTab(b.dataset.tab)));
+
+  // ------------------------
+  // Categories
+  // ------------------------
+  function renderCats(){
+    ui.catSeg.innerHTML = "";
+    for(const c of CATS){
+      const b = document.createElement("button");
+      b.className = "chip" + (c===selectedCat ? " active" : "");
+      b.textContent = c;
+      onTap(b, () => { selectedCat = c; renderAll(); });
+      ui.catSeg.appendChild(b);
+    }
+  }
+
+  // ------------------------
+  // Menu
+  // ------------------------
+  function filteredMenu(){
+    const q = (ui.search.value||"").trim().toLowerCase();
+    return menu.filter(it => {
+      if(selectedCat !== "全部" && it.cat !== selectedCat) return false;
+      if(!q) return true;
+      const hay = `${it.name} ${it.desc} ${it.cat}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function renderMenu(){
+    const list = filteredMenu();
+    ui.menuTitle.textContent = selectedCat==="全部" ? "全部品項" : selectedCat;
+    ui.menuGrid.innerHTML = "";
+    if(!list.length){
+      const d = document.createElement("div");
+      d.className = "muted";
+      d.textContent = "查無品項（可在『菜單管理』新增）";
+      ui.menuGrid.appendChild(d);
+      return;
+    }
+    for(const it of list){
+      const card = document.createElement("div");
+      card.className = "item";
+      card.innerHTML = `
+        <div class="name">${escapeHtml(it.name)}</div>
+        <div class="desc">${escapeHtml(it.desc||"")}</div>
+        <div class="price">
+          <span class="mono">NT$ ${fmtMoney(it.price)}</span>
+          <span style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+            ${(it.tags||[]).includes("spark") ? `<span class="badge spark">氣泡</span>` : ""}
+            ${(it.tags||[]).includes("hot") ? `<span class="badge hot">推薦</span>` : ""}
+          </span>
+        </div>
+      `;
+      onTap(card, () => openCustomize(it));
+      ui.menuGrid.appendChild(card);
+    }
+  }
+
+  // ------------------------
+  // Customize
+  // ------------------------
+  let mTemp="正常", mSugar="正常", mToppings=["不加"];
+  function openCustomize(it){
+    selectedItem = it;
+    mTemp="正常"; mSugar="正常"; mToppings=["不加"];
+    ui.itemNote.value = "";
+    ui.mTitle.textContent = it.name;
+    ui.mSub.textContent = `${it.cat}｜NT$ ${fmtMoney(it.price)}｜${it.desc||""}`;
+    ui.mPrice.textContent = fmtMoney(calcPrice(it.price, mToppings));
+    renderOpts(ui.optTemp, TEMP_OPTS, mTemp, (v)=>{ mTemp=v; });
+    renderOpts(ui.optSugar, SUGAR_OPTS, mSugar, (v)=>{ mSugar=v; });
+    renderToppings();
+    ui.overlay.classList.add("show");
+  }
+  function closeCustomize(){ ui.overlay.classList.remove("show"); selectedItem=null; }
+
+  function renderOpts(container, opts, active, onSelect){
+    container.innerHTML = "";
+    for(const o of opts){
+      const b = document.createElement("button");
+      b.className = "opt" + (o===active ? " active" : "");
+      b.textContent = o;
+      onTap(b, () => {
+        onSelect(o);
+        renderOpts(container, opts, o, onSelect);
+      });
+      container.appendChild(b);
+    }
+  }
+
+  function renderToppings(){
+    ui.optToppings.innerHTML = "";
+    for(const o of TOPPING_OPTS){
+      const isActive = mToppings.includes(o);
+      const b = document.createElement("button");
+      b.className = "opt" + (isActive ? " active" : "");
+      b.textContent = o;
+      onTap(b, () => {
+        if(o==="不加"){
+          mToppings = ["不加"];
+        }else{
+          mToppings = mToppings.filter(x=>x!=="不加");
+          if(mToppings.includes(o)) mToppings = mToppings.filter(x=>x!==o);
+          else mToppings.push(o);
+          if(mToppings.length===0) mToppings=["不加"];
+        }
+        ui.mPrice.textContent = fmtMoney(calcPrice(selectedItem.price, mToppings));
+        renderToppings();
+      });
+      ui.optToppings.appendChild(b);
+    }
+  }
+
+  function calcAddOn(tops){
+    let add=0;
+    for(const t of tops){
+      const m = t.match(/\+(\d+)/);
+      if(m) add += Number(m[1]);
+    }
+    return add;
+  }
+  function calcPrice(base, tops){
+    return Number(base||0) + calcAddOn(tops);
+  }
+
+  function promptQty(){
+    const n = Number(prompt("要加入幾杯？", "1") || 1);
+    return clamp(Math.round(n||1), 1, 99);
+  }
+
+  function addToCart(qty){
+    if(!selectedItem) return;
+    qty = clamp(Number(qty||1), 1, 99);
+    const addOn = calcAddOn(mToppings);
+    const unit = Number(selectedItem.price||0) + addOn;
+    const note = (ui.itemNote.value||"").trim();
+
+    const key = `${selectedItem.id}|${mTemp}|${mSugar}|${mToppings.slice().sort().join(",")}|${note}`;
+    const existing = cart.find(c => c.key === key);
+    if(existing){
+      existing.qty += qty;
+    }else{
+      cart.push({
+        key,
+        itemId: selectedItem.id,
+        name: selectedItem.name,
+        cat: selectedItem.cat,
+        basePrice: Number(selectedItem.price||0),
+        addOn,
+        unitPrice: unit,
+        qty,
+        temp: mTemp,
+        sugar: mSugar,
+        toppings: [...mToppings],
+        note
+      });
+    }
+    toast(`已加入：${selectedItem.name} x${qty}`);
+    closeCustomize();
+    renderCart();
+  }
+
+  // ------------------------
+  // Cart totals
+  // ------------------------
+  function cartSubTotal(){ return cart.reduce((sum, c) => sum + c.unitPrice * c.qty, 0); }
+  function cartDiscount(){ return Math.max(0, Math.round(Number(ui.discount.value||0))); }
+  function cartGrandTotal(){ return Math.max(0, cartSubTotal() - cartDiscount()); }
+  function earnPointsByAmount(amount){ return Math.floor(Math.max(0, Number(amount||0)) / POINTS_PER_NTD); }
+
+  function renderCart(){
+    ui.cartList.innerHTML = "";
+    ui.cartHint.textContent = cart.length ? `共 ${cart.reduce((s,c)=>s+c.qty,0)} 杯` : "尚未加入品項";
+    if(!cart.length){
+      ui.subTotal.textContent = "0";
+      ui.grandTotal.textContent = "0";
+      return;
+    }
+
+    for(const c of cart){
+      const row = document.createElement("div");
+      row.className = "cartRow";
+      const toppingText = (c.toppings||[]).filter(x=>x!=="不加").map(x=>x.replace(/\s*\+\d+$/,"")).join("、");
+      const meta = [
+        c.temp !== "正常" ? c.temp : null,
+        c.sugar !== "正常" ? c.sugar : null,
+        toppingText ? `加料：${toppingText}` : null,
+        c.note ? `備註：${c.note}` : null
+      ].filter(Boolean).join("｜") || "（無客製）";
+
+      row.innerHTML = `
+        <div class="left">
+          <div class="title">${escapeHtml(c.name)} <span class="muted">(${escapeHtml(c.cat)})</span></div>
+          <div class="meta">${escapeHtml(meta)}</div>
+        </div>
+        <div class="right">
+          <div class="mono">NT$ ${fmtMoney(c.unitPrice*c.qty)}</div>
+          <div class="qty">
+            <button class="qbtn" data-act="dec">−</button>
+            <div class="num mono">${c.qty}</div>
+            <button class="qbtn" data-act="inc">＋</button>
+            <button class="qbtn" data-act="del" title="刪除">✕</button>
+          </div>
+        </div>
+      `;
+      row.querySelectorAll(".qbtn").forEach(btn => {
+        onTap(btn, () => {
+          const act = btn.dataset.act;
+          if(act==="inc"){ c.qty = clamp(c.qty+1,1,99); }
+          if(act==="dec"){ c.qty = clamp(c.qty-1,1,99); }
+          if(act==="del"){ cart = cart.filter(x=>x.key!==c.key); }
+          renderCart();
+        });
+      });
+      ui.cartList.appendChild(row);
+    }
+
+    ui.subTotal.textContent = fmtMoney(cartSubTotal());
+    ui.grandTotal.textContent = fmtMoney(cartGrandTotal());
+  }
+
+  // ------------------------
+  // Checkout
+  // ------------------------
+  function renderPayMethods(){
+    ui.payMethods.innerHTML = "";
+    for(const p of PAY_OPTS){
+      const b = document.createElement("button");
+      b.className = "opt" + (p===selectedPay ? " active" : "");
+      b.textContent = p;
+      onTap(b, () => { selectedPay = p; renderPayMethods(); });
+      ui.payMethods.appendChild(b);
+    }
+  }
+
+  function calcChange(){
+    const total = cartGrandTotal();
+    const recv = Math.max(0, Math.round(Number(ui.cashReceived.value||0)));
+    ui.changeDue.textContent = fmtMoney(Math.max(0, recv - total));
+  }
+
+  function openCheckout(){
+    if(!cart.length){ toast("購物車是空的", false); return; }
+    ui.cTotal.textContent = fmtMoney(cartGrandTotal());
+    ui.cashReceived.value = String(cartGrandTotal());
+    ui.changeDue.textContent = "0";
+    ui.memberPhone.value = "";
+    ui.orderNote.value = "";
+    ui.earnPts.textContent = String(earnPointsByAmount(cartGrandTotal()));
+    renderPayMethods();
+    ui.checkoutOverlay.classList.add("show");
+    calcChange();
+  }
+  function closeCheckout(){ ui.checkoutOverlay.classList.remove("show"); }
+
+  // ------------------------
+  // Member integration (write into member system)
+  // ------------------------
+  function makeMemberCode(){
+    const d = new Date();
+    const yy = String(d.getFullYear()).slice(2);
+    const mm = String(d.getMonth()+1).padStart(2,"0");
+    const dd = String(d.getDate()).padStart(2,"0");
+    const rnd = Math.floor(Math.random()*10000);
+    return `MBR-${yy}${mm}${dd}-${String(rnd).padStart(4,"0")}`;
+  }
+
+  function upsertMemberByPhone(phoneRaw){
+    const phone = normalizePhone(phoneRaw);
+    if(!phone) return null;
+    let m = members.find(x => normalizePhone(x.phone) === phone);
+    if(m) return m;
+
+    // not found -> quick create?
+    const ok = confirm("此手機尚未建立會員。要快速建立嗎？（會詢問姓名）");
+    if(!ok) return null;
+
+    const name = (prompt("會員姓名（可之後再改）", "新會員") || "").trim() || "新會員";
+    m = {
+      id: id(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      code: makeMemberCode(),
+      name,
+      phone: phoneRaw.trim(),
+      level: "一般",
+      birthday: "",
+      note: "",
+      points_balance: 0,
+      stored_balance: 0,
+      visit_count: 0,
+      last_visit_at: "",
+      bday_claimed_year: 0
+    };
+    members.unshift(m);
+    save();
+    toast("已快速建立會員");
+    return m;
+  }
+
+  function addMemberTxnPurchase(member, totalAmount, orderId){
+    const date = todayKey();
+    const earned = earnPointsByAmount(totalAmount);
+
+    const txn = {
+      id: id(),
+      member_id: member.id,
+      date,
+      type: "purchase",
+      amount: Math.round(Number(totalAmount||0)),
+      points_delta: earned,
+      stored_delta: 0,
+      note: `POS 消費｜訂單 ${String(orderId).slice(0,8)}`,
+      createdAt: Date.now()
+    };
+    memberTxns.unshift(txn);
+
+    // apply
+    member.points_balance = Math.max(0, (member.points_balance||0) + earned);
+    member.visit_count = (member.visit_count||0) + 1;
+    member.last_visit_at = date;
+    member.updatedAt = Date.now();
+
+    save();
+    return earned;
+  }
+
+  // ------------------------
+  // Orders + Ticket No.
+  // ------------------------
+  function nextTicketNo(){
+    // 今日序號：001,002,...（以 orders 計算）
+    const day = todayKey();
+    const todays = orders.filter(o => o.day === day);
+    return String(todays.length + 1).padStart(3,"0");
+  }
+
+  function confirmPayment(){
+    const total = cartGrandTotal();
+    if(total<=0){ toast("金額異常", false); return; }
+
+    const recv = Math.max(0, Math.round(Number(ui.cashReceived.value||0)));
+    if(selectedPay==="現金" && recv < total){
+      toast("現金收款不足", false); return;
+    }
+
+    const orderId = id();
+    const ticketNo = nextTicketNo();
+
+    // member
+    const phoneRaw = (ui.memberPhone.value||"").trim();
+    let member = null;
+    let earned = 0;
+    if(phoneRaw){
+      member = upsertMemberByPhone(phoneRaw);
+      if(member){
+        earned = addMemberTxnPurchase(member, total, orderId);
+      }
+    }
+
+    const order = {
+      id: orderId,
+      ticketNo,
+      at: new Date().toISOString(),
+      day: todayKey(),
+      pay: selectedPay,
+      memberPhone: phoneRaw,
+      memberCode: member ? member.code : "",
+      discount: cartDiscount(),
+      subTotal: cartSubTotal(),
+      total,
+      note: (ui.orderNote.value||"").trim(),
+      status: "new", // new -> making -> ready -> done
+      items: cart.map(c => ({...c}))
+    };
+
+    orders.push(order);
+    save();
+
+    toast(member ? `結帳完成：已集點 ${earned} 點` : "結帳完成：已存訂單");
+    cart = [];
+    ui.discount.value = "0";
+    closeCheckout();
+    renderAll();
+  }
+
+  // ------------------------
+  // KPIs
+  // ------------------------
+  function renderKpis(){
+    const day = todayKey();
+    const todays = orders.filter(o => o.day === day);
+    const revenue = todays.reduce((s,o)=>s + (o.total||0), 0);
+    const count = todays.length;
+    const aov = count ? Math.round(revenue / count) : 0;
+
+    ui.kOrders.textContent = String(count);
+    ui.kRevenue.textContent = fmtMoney(revenue);
+    ui.kAov.textContent = fmtMoney(aov);
+  }
+
+  // ------------------------
+  // Print
+  // ------------------------
+  function buildPrint(previewOnly=true){
+    const now = new Date();
+    const time = now.toLocaleString("zh-TW");
+    const sub = cartSubTotal();
+    const disc = cartDiscount();
+    const total = cartGrandTotal();
+    const earned = earnPointsByAmount(total);
+
+    const lines = cart.map(c => {
+      const top = (c.toppings||[]).filter(x=>x!=="不加").map(x=>x.replace(/\s*\+\d+$/,"")).join("、");
+      const meta = [c.temp!=="正常"?c.temp:null, c.sugar!=="正常"?c.sugar:null, top?`加料:${top}`:null, c.note?`備註:${c.note}`:null].filter(Boolean).join("｜");
+      return `
+        <div class="row"><span>${escapeHtml(c.name)} x${c.qty}</span><span>${fmtMoney(c.unitPrice*c.qty)}</span></div>
+        ${meta ? `<div class="small">${escapeHtml(meta)}</div>` : ``}
+      `;
+    }).join("");
+
+    const phone = (ui.memberPhone.value||"").trim();
+    const note = (ui.orderNote.value||"").trim();
+
+    ui.printArea.innerHTML = `
+      <h2>FUMA 出單</h2>
+      <div class="small">${escapeHtml(time)}</div>
+      <div class="line"></div>
+      ${lines}
+      <div class="line"></div>
+      <div class="row"><span>小計</span><span>${fmtMoney(sub)}</span></div>
+      <div class="row"><span>折扣</span><span>${fmtMoney(disc)}</span></div>
+      <div class="row"><strong>合計</strong><strong>${fmtMoney(total)}</strong></div>
+      <div class="line"></div>
+      <div class="small">付款：${escapeHtml(selectedPay)}${phone ? `｜會員：${escapeHtml(phone)}` : ""}</div>
+      <div class="small">本次集點：${earned} 點</div>
+      ${note ? `<div class="small">備註：${escapeHtml(note)}</div>` : ""}
+      ${previewOnly ? `<div class="small">（預覽列印：尚未存訂單）</div>` : ""}
+    `;
+  }
+  function printOrder(){
+    if(!cart.length){ toast("購物車是空的", false); return; }
+    buildPrint(true);
+    window.print();
+  }
+
+  // ------------------------
+  // Kitchen wall
+  // ------------------------
+  function renderWallFilters(){
+    ui.wallFilter.innerHTML = "";
+    for(const f of WALL_FILTERS){
+      const b = document.createElement("button");
+      b.className = "chip" + (wallFilter===f.key ? " active" : "");
+      b.textContent = f.label;
+      onTap(b, () => { wallFilter = f.key; renderWall(); });
+      ui.wallFilter.appendChild(b);
+    }
+  }
+
+  function orderItemsText(o){
+    return o.items.map(it => {
+      const top = (it.toppings||[]).filter(x=>x!=="不加").map(x=>x.replace(/\s*\+\d+$/,"")).join("、");
+      const meta = [it.temp!=="正常"?it.temp:null, it.sugar!=="正常"?it.sugar:null, top?`加料:${top}`:null, it.note?`備註:${it.note}`:null].filter(Boolean).join("｜");
+      return `
+        <div><b>${escapeHtml(it.name)}</b> x${it.qty} <span class="muted">NT$ ${fmtMoney(it.unitPrice*it.qty)}</span></div>
+        ${meta ? `<div class="small">${escapeHtml(meta)}</div>` : ``}
+      `;
+    }).join("");
+  }
+
+  function statusLabel(s){
+    const map = {new:"新單", making:"製作中", ready:"待取", done:"已完成"};
+    return map[s] || s;
+  }
+  function nextStatus(s){
+    if(s==="new") return "making";
+    if(s==="making") return "ready";
+    if(s==="ready") return "done";
+    return "done";
+  }
+
+  function filteredOrdersForWall(){
+    const day = todayKey();
+    let list = orders.filter(o => o.day === day).slice().sort((a,b) => (a.ticketNo||"").localeCompare(b.ticketNo||""));
+    if(wallFilter==="all") return list;
+    if(wallFilter==="active") return list.filter(o => o.status !== "done");
+    return list.filter(o => o.status === wallFilter);
+  }
+
+  function renderWall(){
+    renderWallFilters();
+    const list = filteredOrdersForWall();
+    ui.wallGrid.innerHTML = "";
+    if(!list.length){
+      const d = document.createElement("div");
+      d.className = "muted";
+      d.textContent = "目前沒有符合條件的訂單";
+      ui.wallGrid.appendChild(d);
+      return;
+    }
+
+    for(const o of list){
+      const card = document.createElement("div");
+      card.className = "ticket";
+      const t = new Date(o.at);
+      const time = isNaN(t.getTime()) ? "" : t.toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit"});
+      const member = o.memberPhone ? `｜會員 ${escapeHtml(o.memberPhone)}` : "";
+      const note = o.note ? `<div class="small">備註：${escapeHtml(o.note)}</div>` : "";
+      card.innerHTML = `
+        <div class="ticketHead">
+          <div>
+            <div style="font-weight:1100; font-size:16px;">#${escapeHtml(o.ticketNo||"---")} <span class="muted">${escapeHtml(time)}</span>${member}</div>
+            <div class="muted">付款：${escapeHtml(o.pay||"")}</div>
+          </div>
+          <span class="status ${escapeHtml(o.status||"new")}">${escapeHtml(statusLabel(o.status||"new"))}</span>
+        </div>
+        <div class="divider"></div>
+        <div class="ticketItems">${orderItemsText(o)}</div>
+        ${note}
+        <div class="ticketActions">
+          <button class="btn small ok" data-act="next">下一狀態</button>
+          <button class="btn small" data-act="print">列印</button>
+          <button class="btn small danger" data-act="void">作廢</button>
+        </div>
+      `;
+      const btnNext = card.querySelector('[data-act="next"]');
+      const btnPrint = card.querySelector('[data-act="print"]');
+      const btnVoid = card.querySelector('[data-act="void"]');
+
+      onTap(btnNext, () => {
+        o.status = nextStatus(o.status||"new");
+        save();
+        renderWall();
+      });
+
+      onTap(btnPrint, () => {
+        // print this ticket (not cart)
+        buildPrintFromOrder(o);
+        window.print();
+      });
+
+      onTap(btnVoid, () => {
+        if(!confirm(`作廢訂單 #${o.ticketNo}？（不會回退會員點數）`)) return;
+        orders = orders.filter(x => x.id !== o.id);
+        save();
+        renderAll();
+        renderWall();
+      });
+
+      ui.wallGrid.appendChild(card);
+    }
+  }
+
+  function buildPrintFromOrder(o){
+    const t = new Date(o.at);
+    const time = isNaN(t.getTime()) ? "" : t.toLocaleString("zh-TW");
+    const lines = (o.items||[]).map(c => {
+      const top = (c.toppings||[]).filter(x=>x!=="不加").map(x=>x.replace(/\s*\+\d+$/,"")).join("、");
+      const meta = [c.temp!=="正常"?c.temp:null, c.sugar!=="正常"?c.sugar:null, top?`加料:${top}`:null, c.note?`備註:${c.note}`:null].filter(Boolean).join("｜");
+      return `
+        <div class="row"><span>${escapeHtml(c.name)} x${c.qty}</span><span>${fmtMoney(c.unitPrice*c.qty)}</span></div>
+        ${meta ? `<div class="small">${escapeHtml(meta)}</div>` : ``}
+      `;
+    }).join("");
+    ui.printArea.innerHTML = `
+      <h2>FUMA 出單 #${escapeHtml(o.ticketNo||"")}</h2>
+      <div class="small">${escapeHtml(time)}</div>
+      <div class="line"></div>
+      ${lines}
+      <div class="line"></div>
+      <div class="row"><span>小計</span><span>${fmtMoney(o.subTotal||0)}</span></div>
+      <div class="row"><span>折扣</span><span>${fmtMoney(o.discount||0)}</span></div>
+      <div class="row"><strong>合計</strong><strong>${fmtMoney(o.total||0)}</strong></div>
+      <div class="line"></div>
+      <div class="small">付款：${escapeHtml(o.pay||"")}${o.memberPhone ? `｜會員：${escapeHtml(o.memberPhone)}` : ""}</div>
+      ${o.note ? `<div class="small">備註：${escapeHtml(o.note)}</div>` : ""}
+    `;
+  }
+
+  // ------------------------
+  // Menu management
+  // ------------------------
+  function openMenuManage(){
+    ui.menuOverlay.classList.add("show");
+    renderMenuTable();
+  }
+  function closeMenuManage(){ ui.menuOverlay.classList.remove("show"); }
+
+  function renderMenuTable(){
+    ui.menuTableBody.innerHTML = "";
+    for(const it of menu){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="padding:10px; border-bottom:1px solid var(--line);">
+          <div style="font-weight:1100;">${escapeHtml(it.name)}</div>
+          <div class="muted" style="font-size:12px; margin-top:4px;">${escapeHtml(it.desc||"")}</div>
+        </td>
+        <td style="padding:10px; border-bottom:1px solid var(--line);">${escapeHtml(it.cat)}</td>
+        <td style="padding:10px; border-bottom:1px solid var(--line);" class="mono">${fmtMoney(it.price)}</td>
+        <td style="padding:10px; border-bottom:1px solid var(--line);">
+          <button class="btn small danger" data-del="${it.id}">刪除</button>
+        </td>
+      `;
+      const del = tr.querySelector("[data-del]");
+      onTap(del, () => {
+        if(!confirm(`刪除品項：${it.name}？`)) return;
+        menu = menu.filter(x=>x.id!==it.id);
+        save();
+        renderAll();
+        renderMenuTable();
+      });
+      ui.menuTableBody.appendChild(tr);
+    }
+  }
+
+  function addMenuItem(){
+    const name = (ui.mnName.value||"").trim();
+    const cat = ui.mnCat.value;
+    const desc = (ui.mnDesc.value||"").trim();
+    const price = Math.max(0, Math.round(Number(ui.mnPrice.value||0)));
+    if(!name){ toast("請輸入品名", false); return; }
+    if(!price){ toast("請輸入價格", false); return; }
+    menu.unshift({id:id(), cat, name, desc, price, tags: cat==="氣泡" ? ["spark"] : []});
+    ui.mnName.value=""; ui.mnDesc.value=""; ui.mnPrice.value="";
+    save();
+    toast("已新增品項");
+    renderAll();
+    renderMenuTable();
+  }
+
+  function resetMenu(){
+    if(!confirm("確定重置為預設菜單？（會覆蓋你自訂的菜單）")) return;
+    menu = clone(DEFAULT_MENU);
+    save();
+    toast("已重置菜單");
+    renderAll();
+    renderMenuTable();
+  }
+
+  // ------------------------
+  // Settings: export / backup / restore / wipe
+  // ------------------------
+  function exportTodayOrdersCSV(){
+    const day = todayKey();
+    const todays = orders.filter(o=>o.day===day);
+    const rows = [["ticket_no","order_id","time","status","pay","member_phone","sub_total","discount","total","items","note"]];
+    for(const o of todays){
+      const items = (o.items||[]).map(i => `${i.name}x${i.qty}`).join(" | ");
+      rows.push([o.ticketNo||"", o.id, o.at, o.status||"", o.pay||"", o.memberPhone||"", o.subTotal||0, o.discount||0, o.total||0, items, (o.note||"").replaceAll("\n"," ")]);
+    }
+    const csv = rows.map(r => r.map(v => {
+      const s = String(v ?? "");
+      return /[",\n]/.test(s) ? `"${s.replaceAll('"','""')}"` : s;
+    }).join(",")).join("\n");
+
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `FUMA_POS_v2_orders_${day}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("已匯出今日訂單 CSV");
+  }
+
+  function backupJSON(){
+    const payload = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      menu,
+      orders,
+      members,
+      memberTxns
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `FUMA_POS_v2_backup_${todayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("已備份 JSON");
+  }
+
+  function restoreJSON(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(String(reader.result||"{}"));
+        if(!parsed || !Array.isArray(parsed.menu) || !Array.isArray(parsed.orders)){
+          toast("JSON 格式不正確（需要 menu / orders）", false);
+          return;
+        }
+        menu = parsed.menu;
+        orders = parsed.orders;
+        if(Array.isArray(parsed.members)) members = parsed.members;
+        if(Array.isArray(parsed.memberTxns)) memberTxns = parsed.memberTxns;
+        save();
+        toast("已匯入 JSON");
+        renderAll();
+        renderWall();
+      }catch(e){
+        toast("匯入失敗：JSON 解析錯誤", false);
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function wipeAll(){
+    if(!confirm("確定清空全部資料？（POS 訂單/菜單/會員/會員流水）\n此動作無法復原，除非你有備份 JSON。")) return;
+    menu = clone(DEFAULT_MENU);
+    orders = [];
+    members = [];
+    memberTxns = [];
+    cart = [];
+    ui.discount.value = "0";
+    save();
+    toast("已清空全部資料");
+    renderAll();
+    renderWall();
+  }
+
+  // ------------------------
+  // Settings: member search
+  // ------------------------
+  function memberQuickSearch(){
+    const q = (ui.mSearch.value||"").trim().toLowerCase();
+    if(!q){ ui.mResult.innerHTML = '<span class="muted">請輸入關鍵字</span>'; return; }
+    const m = members.find(x => {
+      const hay = `${x.name} ${x.phone} ${normalizePhone(x.phone)} ${x.code}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if(!m){
+      ui.mResult.innerHTML = '<span class="muted">查無會員</span>';
+      return;
+    }
+    ui.mResult.innerHTML = `
+      <div style="font-weight:1100;">${escapeHtml(m.name)} <span class="muted">(${escapeHtml(m.level||"一般")})</span></div>
+      <div class="mono muted">${escapeHtml(m.code||"")}</div>
+      <div style="margin-top:8px;">
+        <span class="badge">點數：<span class="mono">${fmtMoney(m.points_balance||0)}</span></span>
+        <span class="badge">儲值：<span class="mono">${fmtMoney(m.stored_balance||0)}</span></span>
+        <span class="badge">來店：<span class="mono">${fmtMoney(m.visit_count||0)}</span></span>
+      </div>
+      <div class="muted" style="margin-top:8px;">最後來店：<span class="mono">${escapeHtml(m.last_visit_at||"—")}</span></div>
+    `;
+  }
+
+  // ------------------------
+  // Events wiring
+  // ------------------------
+  ui.search.addEventListener("input", () => renderMenu());
+  ui.discount.addEventListener("input", () => renderCart());
+
+  onTap(ui.mClose, closeCustomize);
+  ui.overlay.addEventListener("pointerup", (e) => { if(e.target === ui.overlay) closeCustomize(); });
+
+  onTap(ui.mAddOne, () => addToCart(1));
+  onTap(ui.mAdd, () => addToCart(promptQty()));
+
+  onTap(ui.clearCartBtn, () => {
+    if(!cart.length){ toast("購物車已是空的"); return; }
+    if(!confirm("清空購物車？")) return;
+    cart = [];
+    ui.discount.value = "0";
+    renderCart();
+  });
+
+  onTap(ui.checkoutBtn, openCheckout);
+  onTap(ui.cClose, closeCheckout);
+  ui.checkoutOverlay.addEventListener("pointerup", (e) => { if(e.target === ui.checkoutOverlay) closeCheckout(); });
+
+  ui.cashReceived.addEventListener("input", calcChange);
+  ui.discount.addEventListener("input", () => {
+    ui.cTotal.textContent = fmtMoney(cartGrandTotal());
+    ui.earnPts.textContent = String(earnPointsByAmount(cartGrandTotal()));
+    calcChange();
+  });
+
+  onTap(ui.printBtn, printOrder);
+  onTap(ui.confirmPayBtn, confirmPayment);
+
+  onTap(ui.manageMenuBtn, openMenuManage);
+  onTap(ui.menuClose, closeMenuManage);
+  ui.menuOverlay.addEventListener("pointerup", (e) => { if(e.target === ui.menuOverlay) closeMenuManage(); });
+
+  onTap(ui.mnAddBtn, addMenuItem);
+  onTap(ui.mnResetBtn, resetMenu);
+
+  // kitchen
+  onTap(ui.wallRefresh, () => renderWall());
+  onTap(ui.wallClearDone, () => {
+    const day = todayKey();
+    const before = orders.length;
+    orders = orders.filter(o => !(o.day===day && o.status==="done"));
+    save();
+    const removed = before - orders.length;
+    toast(removed ? `已清除已完成：${removed} 筆` : "沒有可清除的已完成訂單");
+    renderAll();
+    renderWall();
+  });
+
+  // settings
+  onTap(ui.exportTodayOrdersBtn, exportTodayOrdersCSV);
+  onTap(ui.backupBtn, backupJSON);
+  ui.restoreInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if(f) restoreJSON(f);
+    e.target.value = "";
+  });
+  onTap(ui.wipeAllBtn, wipeAll);
+
+  onTap(ui.mSearchBtn, memberQuickSearch);
+  ui.mSearch.addEventListener("keydown", (e) => { if(e.key==="Enter") memberQuickSearch(); });
+
+  // ------------------------
+  // Render All
+  // ------------------------
+  function renderAll(){
+    // Reload member storage in case user also opened separate member page
+    members = load(LS_MEMBERS, []);
+    memberTxns = load(LS_TXNS, []);
+    orders = load(LS_ORDERS, []);
+    menu = load(LS_MENU, DEFAULT_MENU);
+
+    renderCats();
+    renderMenu();
+    renderCart();
+    renderKpis();
+    renderWallFilters();
+  }
+
+  // Init
+  renderAll();
+  renderWallFilters();
+})();
+</script>
+</body>
+</html>
